@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 
-import { HttpService } from '@nestjs/axios';
 import { ConfigModule } from '@nestjs/config';
+import { HttpClient } from '@nestjs/http-client';
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { lifecycleConfigFactory } from '../src/lifecycle/lifecycle-config.factory';
@@ -60,8 +60,8 @@ describe('Lifecycle (e2e)', () => {
         maxAttempts: 5,
         terminationGraceSeconds: 1,
       })
-      .overrideProvider(HttpService)
-      .useValue({ axiosRef: { post: lifecycleCallbackMock } })
+      .overrideProvider(HttpClient)
+      .useValue({ post: lifecycleCallbackMock })
       .compile();
 
     await moduleFixture.init();
@@ -100,10 +100,12 @@ describe('Lifecycle (e2e)', () => {
     expect(lifecycleCallbackMock).toHaveBeenCalledWith(
       `${PRIVATE_ROUTER_URL}/notifications-node/accounts/logout`,
       expect.objectContaining({
-        userIdCode: USER_ID_CODE,
-        jwtId: LATEST_JTI,
+        json: {
+          userIdCode: USER_ID_CODE,
+          jwtId: LATEST_JTI,
+        },
+        timeout: expect.any(Number),
       }),
-      expect.objectContaining({ timeout: expect.any(Number) }),
     );
   });
 });

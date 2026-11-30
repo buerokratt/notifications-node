@@ -1,6 +1,6 @@
-import { HttpService } from '@nestjs/axios';
 import { HttpStatus, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { HttpClient } from '@nestjs/http-client';
 import type { Request } from 'express';
 import { decode, type JwtPayload } from 'jsonwebtoken';
 
@@ -13,7 +13,7 @@ export class TimService {
 
   constructor(
     @Inject(timConfigFactory.KEY) private readonly timConfig: ConfigType<typeof timConfigFactory>,
-    private readonly httpService: HttpService,
+    private readonly httpClient: HttpClient,
   ) {}
 
   public get tokenRevalidationIntervalMs(): number {
@@ -47,17 +47,14 @@ export class TimService {
 
   private async verifyCookieToken(cookieName: string, cookieHeader: string): Promise<void> {
     try {
-      const response = await this.httpService.axiosRef.post(
-        new URL('/jwt/custom-jwt-verify', this.timConfig.url).toString(),
-        cookieName,
-        {
-          headers: {
-            'Cookie': cookieHeader,
-            'Content-Type': 'text/plain',
-          },
-          validateStatus: () => true,
+      const response = await this.httpClient.post(new URL('/jwt/custom-jwt-verify', this.timConfig.url).toString(), {
+        body: cookieName,
+        headers: {
+          'Cookie': cookieHeader,
+          'Content-Type': 'text/plain',
         },
-      );
+        throwOnHttpError: false,
+      });
 
       if (response.status === HttpStatus.OK) return;
 
