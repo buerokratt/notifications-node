@@ -10,9 +10,9 @@ export default defineConfig({
     globals: true,
     root: './',
     alias: {
-      '@src': resolve(__dirname, './src'),
-      '@test': resolve(__dirname, './test'),
-      src: resolve(__dirname, './src'),
+      '@src': resolve(import.meta.dirname, './src'),
+      '@test': resolve(import.meta.dirname, './test'),
+      src: resolve(import.meta.dirname, './src'),
     },
     testTimeout: 30000,
     hookTimeout: 30000,
@@ -24,9 +24,9 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@src': resolve(__dirname, './src'),
-      '@test': resolve(__dirname, './test'),
-      src: resolve(__dirname, './src'),
+      '@src': resolve(import.meta.dirname, './src'),
+      '@test': resolve(import.meta.dirname, './test'),
+      src: resolve(import.meta.dirname, './src'),
     },
   },
 });

@@ -34,7 +34,7 @@ services:
       retries: 5
 
   valkey:
-    image: 'valkey/valkey:8-alpine'
+    image: 'valkey/valkey:8.1.9-alpine'
     command: ['valkey-server', '--appendonly', 'yes', '--requirepass', '${VALKEY_PASSWORD:?VALKEY_PASSWORD must be set}']
     environment:
       VALKEY_PASSWORD: ${VALKEY_PASSWORD:?VALKEY_PASSWORD must be set}

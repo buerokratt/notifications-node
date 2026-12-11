@@ -18,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
 
       - name: Install dependencies
-        uses: ./.github/actions/pnpm-install
+        uses: $/.github/actions/pnpm-install
         with:
           working-directory: api
 

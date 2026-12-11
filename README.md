@@ -593,3 +593,27 @@ endpoints and must only be reachable by trusted internal services.
 - Production RabbitMQ should use authentication.
 
 ---
+
+# GitHub Actions
+
+This repository uses `gh actions-lock` to pin the external actions used by its
+workflows, including dependencies used by the local composite action at
+`.github/actions/pnpm-install/action.yml`. Run the command from the repository
+root after authenticating the GitHub CLI with GitHub.com:
+
+```bash
+gh actions-lock --migrate-local-actions .github/workflows
+```
+
+The command updates the workflow references and writes the generated lockfile
+to `.github/workflows/actions.lock`. Run it again when a workflow or an
+`action.yml` changes its `uses:` dependencies, then review the resulting diff.
+See GitHub's [guide to locking action dependencies](https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies)
+for more details.
+
+The migration changes local workflow references from `./…` to `$/…`. A `./`
+reference is resolved from the runner's checked-out workspace and requires a
+checkout step. A `$/` reference resolves to the same repository at the commit
+running the workflow, so it does not depend on the workspace checkout. This
+syntax is supported on GitHub.com and GitHub Enterprise Cloud, but not GitHub
+Enterprise Server.

@@ -1,4 +1,3 @@
-import { HttpService } from '@nestjs/axios';
 import {
   BeforeApplicationShutdown,
   HttpStatus,
@@ -8,6 +7,7 @@ import {
   OnApplicationBootstrap,
 } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
+import { HttpClient, HttpNetworkError, HttpResponseError, HttpTimeoutError } from '@nestjs/http-client';
 
 import { lifecycleConfigFactory } from '../lifecycle-config.factory';
 import {
@@ -34,7 +34,7 @@ export class LifecycleWorkerService implements OnApplicationBootstrap, BeforeApp
     @Inject(lifecycleConfigFactory.KEY)
     private readonly config: ConfigType<typeof lifecycleConfigFactory>,
     private readonly lifecycleService: LifecycleService,
-    private readonly httpService: HttpService,
+    private readonly httpClient: HttpClient,
   ) {}
 
   public onApplicationBootstrap(): void {
@@ -105,21 +105,21 @@ export class LifecycleWorkerService implements OnApplicationBootstrap, BeforeApp
   }
 
   private async processLogoutCallback(action: ClaimedLifecycleAction): Promise<void> {
-    await this.processCallback(action, () =>
-      this.httpService.axiosRef.post(
+    await this.processCallback(action, async () => {
+      await this.httpClient.post(
         this.getCallbackUrl('/notifications-node/accounts/logout', this.config.privateRouterUrl),
         {
-          userIdCode: action.userIdCode,
-          jwtId: action.jti,
-        },
-        {
+          json: {
+            userIdCode: action.userIdCode,
+            jwtId: action.jti,
+          },
           headers: {
             'Content-Type': 'application/json',
           },
           timeout: LIFECYCLE_CALLBACK_TIMEOUT_MS,
         },
-      ),
-    );
+      );
+    });
   }
 
   private async processCallback(action: ClaimedLifecycleAction, callback: () => Promise<void>): Promise<void> {
@@ -186,19 +186,15 @@ export class LifecycleWorkerService implements OnApplicationBootstrap, BeforeApp
   }
 
   private isRetryableCallbackError(error: unknown): boolean {
-    if (!this.isAxiosError(error)) return false;
+    if (error instanceof HttpNetworkError || error instanceof HttpTimeoutError) return true;
+    if (!(error instanceof HttpResponseError)) return false;
 
-    const status = error.response?.status;
+    const status = error.status;
     return (
-      status === undefined ||
       status === HttpStatus.REQUEST_TIMEOUT ||
       status === HttpStatus.TOO_MANY_REQUESTS ||
       status >= HttpStatus.INTERNAL_SERVER_ERROR
     );
-  }
-
-  private isAxiosError(error: unknown): error is { isAxiosError: true; response?: { status?: number } } {
-    return typeof error === 'object' && error !== null && 'isAxiosError' in error && error.isAxiosError === true;
   }
 
   private getRetryDelayMs(attempt: number): number {
